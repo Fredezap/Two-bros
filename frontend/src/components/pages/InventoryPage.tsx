@@ -48,7 +48,10 @@ const InventoryPage: React.FC = () => {
     return [...data].sort((a, b) => {
       let aValue: any = a[sortConfig.key]
       let bValue: any = b[sortConfig.key]
-      if (typeof aValue === 'string') {
+      if (sortConfig.key === 'stock' || sortConfig.key === 'reorderThreshold') {
+        aValue = Number(aValue)
+        bValue = Number(bValue)
+      } else if (typeof aValue === 'string') {
         aValue = aValue.toLowerCase(); bValue = bValue.toLowerCase()
       }
       if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1

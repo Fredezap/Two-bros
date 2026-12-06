@@ -45,8 +45,13 @@ export class BrewController {
   }
 
   @Delete(':id')
-  async remove(@Param('id', new ParseUUIDPipe()) id: string) {
-    return await this.brewService.remove(id);
+  async remove(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query('restoreStock') restoreStock?: string
+  ) {
+    return restoreStock === 'true'
+      ? this.brewService.removeAndRestoreStock(id)
+      : this.brewService.remove(id);
   }
 
   @Patch(':id')

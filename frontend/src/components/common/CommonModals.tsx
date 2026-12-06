@@ -39,10 +39,19 @@ export const DatePickerModal: React.FC<{
 import React, { useState, useEffect } from 'react'
 import { Plus, Trash2, XCircle, Check } from 'lucide-react'
 
-export const ActionConfirmationModal: React.FC<{ title: string; message?: string; actionText: string; onConfirm: () => void; onCancel: () => void; integrityError?: string | null }> = ({ title, message, actionText, onConfirm, onCancel, integrityError }) => {
+export const ActionConfirmationModal: React.FC<{
+  title: string
+  message?: string
+  actionText: string
+  onConfirm: () => void
+  onCancel: () => void
+  integrityError?: string | null
+  secondaryActionText?: string
+  onSecondaryConfirm?: () => void
+}> = ({ title, message, actionText, onConfirm, onCancel, integrityError, secondaryActionText, onSecondaryConfirm }) => {
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-2xl max-w-sm w-full">
+      <div className="bg-white dark:bg-gray-800 p-6 sm:p-8 rounded-xl shadow-2xl max-w-lg w-full">
         <h3 className="text-xl font-bold mb-4 flex items-center text-indigo-600 dark:text-indigo-400">
           {title === 'Confirmar Eliminación' && <Trash2 className="w-6 h-6 mr-2" />}
           {title === 'Confirmar Cancelación' && <XCircle className="w-6 h-6 mr-2" />}
@@ -50,12 +59,17 @@ export const ActionConfirmationModal: React.FC<{ title: string; message?: string
           {title}
         </h3>
         <p className="text-gray-700 dark:text-gray-300 mb-6">{message}</p>
-        <div className="flex justify-end space-x-3">
-          <button onClick={onCancel} className="px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition">
-            Cancelar
-          </button>
-          <button onClick={onConfirm} className={`px-4 py-2 text-sm font-semibold text-white rounded-lg transition shadow-md ${actionText.includes('Eliminar') ? 'bg-red-600 hover:bg-red-700' : 'bg-indigo-600 hover:bg-indigo-700'}`}>
+        <div className={`grid gap-3 ${secondaryActionText ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}>
+          <button onClick={onConfirm} className={`w-full px-4 py-3 text-sm font-semibold text-white rounded-lg transition shadow-md ${actionText.includes('Eliminar') ? 'bg-red-600 hover:bg-red-700' : 'bg-indigo-600 hover:bg-indigo-700'} ${secondaryActionText ? 'sm:order-2' : ''}`}>
             {actionText}
+          </button>
+          {secondaryActionText && onSecondaryConfirm && (
+            <button onClick={onSecondaryConfirm} className="w-full px-4 py-3 text-sm font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700 transition shadow-md sm:order-1">
+              {secondaryActionText}
+            </button>
+          )}
+          <button onClick={onCancel} className={`w-full px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition ${secondaryActionText ? 'sm:col-span-2' : ''}`}>
+            Cancelar
           </button>
         </div>
       </div>

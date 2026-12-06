@@ -141,12 +141,39 @@ export class BrewService {
     }
   }
   
-    async remove(id: string) {
-    // Soft delete: marcar la cocción como eliminada
+  async remove(id: string) {
+    return this.removeBrew(id, false);
+  }
+
+  async removeAndRestoreStock(id: string) {
+    return this.removeBrew(id, true);
+  }
+
+  private async removeBrew(id: string, replenishIngredients: boolean) {
+    const brew = await this.prisma.brew.findUnique({
+      where: { id },
+      include: { recipe: { include: { ingredients: true } } },
+    });
+    if (!brew) throw new NotFoundException('Brew not found');
+    if (brew.deletedAt) throw new BadRequestException('La cocción ya fue eliminada');
+    if (replenishIngredients && brew.status !== 'finished') {
+      throw new BadRequestException('Solo se puede recuperar stock de una cocción finalizada');
+    }
+
     try {
-      await this.prisma.brew.update({
-        where: { id },
-        data: { deletedAt: new Date() }
+      await this.prisma.$transaction(async (tx) => {
+        if (replenishIngredients) {
+          for (const ri of brew.recipe.ingredients) {
+            await tx.ingredient.update({
+              where: { id: ri.ingredientId },
+              data: { stock: { increment: Number(ri.quantity) } }
+            });
+          }
+        }
+        await tx.brew.update({
+          where: { id },
+          data: { deletedAt: new Date() }
+        });
       });
       return { success: true };
     } catch (error: any) {

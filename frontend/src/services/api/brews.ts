@@ -18,6 +18,11 @@ export const brewsApi = {
   async remove(id: string): Promise<void> {
     await api.delete(`${API_ROUTES.BREWS}/${id}`)
   },
+  async removeAndRestoreStock(id: string): Promise<void> {
+    await api.delete(`${API_ROUTES.BREWS}/${id}`, {
+      params: { restoreStock: 'true' },
+    })
+  },
   async cancel(id: string): Promise<any> {
     const res = await api.post(`${API_ROUTES.BREWS}/${id}/cancel`)
     return res.data
