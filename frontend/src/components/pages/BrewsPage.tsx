@@ -111,16 +111,28 @@ const BrewsPage: React.FC = () => {
     }
   }
 
-  const handleDeleteBrew = async (brewId: string) => {
+  const handleDeleteBrew = async (
+    brewId: string,
+    removeRequest: (id: string) => Promise<void>,
+    successMessage: string
+  ) => {
     try {
-      await brewsApi.remove(brewId)
-      toast.success('Cocción eliminada del historial.')
+      await removeRequest(brewId)
       setConfirmAction(null)
-      // Refrescar la lista de brews
-      const refreshedBrews = await brewsApi.getAll()
-      setBrews(refreshedBrews)
+      toast.success(successMessage)
+      try {
+        const [refreshedBrews, refreshedIngredients] = await Promise.all([
+          brewsApi.getAll(),
+          ingredientsApi.getAll(),
+        ])
+        setBrews(refreshedBrews)
+        setIngredients(refreshedIngredients)
+      } catch {
+        toast.error('La cocción se eliminó, pero no se pudo actualizar la lista. Recargá la página para ver los datos actuales.')
+      }
     } catch (error: any) {
-      toast.error('Ocurrió un error al eliminar la cocción')
+      const message = error?.response?.data?.message || error?.message || 'Ocurrió un error al eliminar la cocción'
+      toast.error(Array.isArray(message) ? message.join(', ') : message)
     }
   }
 
@@ -140,6 +152,8 @@ const BrewsPage: React.FC = () => {
           message: `¿Estás seguro de cancelar la cocción de ${brew.recipeName}? El stock usado se repondrá.`,
           actionText: 'Cancelar Cocción',
           onConfirm: () => handleCancelBrew(brew.id),
+          secondaryActionText: undefined,
+          onSecondaryConfirm: undefined,
         }
       case 'finish':
         return {
@@ -147,14 +161,30 @@ const BrewsPage: React.FC = () => {
           message: `¿Deseas marcar la cocción de ${brew.recipeName} como FINALIZADA? (La fecha de embotellado se puede añadir al hacer clic en la columna).`,
           actionText: 'Finalizar Cocción',
           onConfirm: () => handleFinishBrew(brew.id),
+          secondaryActionText: undefined,
+          onSecondaryConfirm: undefined,
         }
-      case 'delete':
+      case 'delete': {
+        const canRestoreStock = brew.status === 'finished'
         return {
           title: 'Confirmar Eliminación',
-          message: `¿Estás seguro de eliminar el registro de cocción #${brews.indexOf(brew) + 1}?`,
-          actionText: 'Eliminar Registro',
-          onConfirm: () => handleDeleteBrew(brew.id),
+          message: `¿Estás seguro de eliminar el registro de cocción #${brews.indexOf(brew) + 1}?${canRestoreStock ? ' Podés elegir si se recupera el stock utilizado.' : ' El stock ya fue repuesto al cancelar esta cocción.'}`,
+          actionText: 'Eliminar sin recuperar stock',
+          onConfirm: () => handleDeleteBrew(
+            brew.id,
+            brewsApi.remove,
+            'Cocción eliminada del historial.'
+          ),
+          secondaryActionText: canRestoreStock ? 'Eliminar y recuperar stock' : undefined,
+          onSecondaryConfirm: !canRestoreStock
+            ? undefined
+            : () => handleDeleteBrew(
+              brew.id,
+              brewsApi.removeAndRestoreStock,
+              'Cocción eliminada y stock repuesto.'
+            ),
         }
+      }
       default:
         return null
     }
@@ -369,6 +399,8 @@ const BrewsPage: React.FC = () => {
           onConfirm={modalProps.onConfirm}
           onCancel={() => { setConfirmAction(null); setActionError(null) }}
           integrityError={actionError}
+          secondaryActionText={modalProps.secondaryActionText}
+          onSecondaryConfirm={modalProps.onSecondaryConfirm}
         />
       )}
 
